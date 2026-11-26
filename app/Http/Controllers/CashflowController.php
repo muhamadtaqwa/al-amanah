@@ -12,6 +12,18 @@ class CashflowController extends Controller
 {
     public const NIS_BENDAHARA = ['PA01', 'PA07', 'PI02'];
 
+    public const KATEGORI_LABELS = [
+        'kas_putra' => 'Kas Santri Putra',
+        'kas_putri' => 'Kas Santri Putri',
+        'anjem' => 'Kas Antar Jemput (Anjem)',
+        'spp' => 'Kas SPP Cash',
+        'operasional' => 'Kas Operasional',
+        'tahlil' => 'Kas Tahlil',
+        'khotmil' => 'Kas Khotmil',
+        'mesin_cuci' => 'Kas Mesin Cuci Putra',
+        'mesin_cuci_putri' => 'Kas Mesin Cuci Putri',
+    ];
+
     private function authorizeInput()
     {
         $user = auth()->user();
@@ -100,7 +112,7 @@ class CashflowController extends Controller
         $this->authorizeInput();
 
         $request->validate([
-            'kategori' => 'required|in:kas_putra,kas_putri,anjem,spp,operasional,tahlil,khotmil,mesin_cuci',
+            'kategori' => 'required|in:' . implode(',', array_keys(self::KATEGORI_LABELS)),
             'tipe' => 'required|in:pemasukan,pengeluaran',
             'tanggal' => 'required|date',
             'nominal' => 'required|integer|min:1',
@@ -143,17 +155,7 @@ class CashflowController extends Controller
         $bulan = (int) ($request->bulan ?? now()->month);
         $tahun = (int) ($request->tahun ?? now()->year);
 
-        $kategoriLabels = [
-            'kas_putra' => 'Kas Santri Putra',
-            'kas_putri' => 'Kas Santri Putri',
-            'anjem' => 'Kas Antar Jemput (Anjem)',
-            'spp' => 'Kas SPP Cash',
-            'operasional' => 'Kas Operasional',
-            'tahlil' => 'Kas Tahlil',
-            'khotmil' => 'Kas Khotmil',
-            'mesin_cuci' => 'Kas Mesin Cuci',
-        ];
-        $kategoriNama = $kategoriLabels[$kategori] ?? ucwords(str_replace('_', ' ', $kategori));
+        $kategoriNama = self::KATEGORI_LABELS[$kategori] ?? ucwords(str_replace('_', ' ', $kategori));
 
         // Saldo awal (akumulasi sebelum bulan ini)
         $saldoAwal = (int) (Cashflow::where('kategori', $kategori)

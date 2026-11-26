@@ -26,7 +26,8 @@ export default function Index() {
         { key: "operasional", label: "Operasional" },
         { key: "tahlil", label: "Tahlil" },
         { key: "khotmil", label: "Khotmil" },
-        { key: "mesin_cuci", label: "Mesin Cuci" },
+        { key: "mesin_cuci", label: "Mesin Cuci Putra" },
+        { key: "mesin_cuci_putri", label: "Mesin Cuci Putri" },
     ];
 
     const handleKategori = (key) => {

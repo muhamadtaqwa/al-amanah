@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\PresensiSantri;
 use App\Models\IzinSantri;
 use App\Models\Santri;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -122,51 +124,9 @@ class PresensiSantriController extends Controller
         }
 
         if ($mode === 'bulanan') {
-            $startOfMonth = \Carbon\Carbon::create($tahun, $bulan, 1)->startOfDay();
-            $endOfMonth = \Carbon\Carbon::create($tahun, $bulan, 1)->endOfMonth()->startOfDay();
-            $totalHari = $startOfMonth->daysInMonth;
-
-            $presensiBulanan = PresensiSantri::with('santri')
-                ->whereMonth('tanggal', $bulan)
-                ->whereYear('tanggal', $tahun)
-                ->get()
-                ->groupBy('nis');
-
-            $izinBulanan = IzinSantri::with('santri')
-                ->where('tanggal', '<=', $endOfMonth->toDateString())
-                ->whereRaw('COALESCE(tanggal_selesai, tanggal) >= ?', [$startOfMonth->toDateString()])
-                ->get();
-
-            $rekap = $semuaSantri->map(function ($s) use ($presensiBulanan, $izinBulanan, $totalHari, $startOfMonth, $endOfMonth) {
-                $itemsHadir = $presensiBulanan->get($s->nis, collect());
-                $santriIzins = $izinBulanan->where('nis', $s->nis);
-
-                $izinCount = 0;
-                foreach ($santriIzins as $iz) {
-                    $izStart = \Carbon\Carbon::parse($iz->tanggal)->startOfDay();
-                    $izEnd = $iz->tanggal_selesai ? \Carbon\Carbon::parse($iz->tanggal_selesai)->startOfDay() : $izStart;
-
-                    $overlapStart = $izStart->greaterThan($startOfMonth) ? $izStart : $startOfMonth;
-                    $overlapEnd = $izEnd->lessThan($endOfMonth) ? $izEnd : $endOfMonth;
-
-                    if ($overlapStart->lessThanOrEqualTo($overlapEnd)) {
-                        $izinCount += (int) $overlapStart->diffInDays($overlapEnd) + 1;
-                    }
-                }
-
-                $hadir = $itemsHadir->count();
-                $izin = (int) $izinCount;
-                $tidak = max(0, $totalHari - $hadir - $izin);
-
-                return [
-                    'nis' => $s->nis,
-                    'nama' => $s->nama_lengkap,
-                    'total_hadir' => $hadir,
-                    'total_izin' => $izin,
-                    'total_tidak' => $tidak,
-                    'terakhir_hadir' => $itemsHadir->max('tanggal'),
-                ];
-            })->sortBy('nama')->values();
+            $rekap = $this->buildRekapBulanan((int) $bulan, (int) $tahun, $semuaSantri)
+                ->sortBy('nama')
+                ->values();
         }
 
         return Inertia::render('Presensi/Santri', [
@@ -217,5 +177,93 @@ class PresensiSantriController extends Controller
         ]);
 
         return back()->with('success', 'Presensi santri berhasil.');
+    }
+
+    /**
+     * Ekspor laporan rekap presensi santri bulanan ke PDF (diurutkan berdasarkan NIS).
+     */
+    public function exportPdf(Request $request)
+    {
+        $bulan = (int) ($request->bulan ?? now()->month);
+        $tahun = (int) ($request->tahun ?? now()->year);
+
+        $semuaSantri = Santri::where('status', 'aktif')
+            ->orderBy('nis')
+            ->get();
+
+        $rekap = $this->buildRekapBulanan($bulan, $tahun, $semuaSantri)
+            ->sortBy('nis', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $startOfMonth = Carbon::createFromDate($tahun, $bulan, 1);
+        $namaBulan = $startOfMonth->locale('id')->translatedFormat('F Y');
+        $totalHari = $startOfMonth->daysInMonth;
+
+        $data = [
+            'namaBulan' => $namaBulan,
+            'totalHari' => $totalHari,
+            'rekap' => $rekap,
+            'createdDate' => Carbon::now()->locale('id')->translatedFormat('d M Y'),
+            'createdTime' => Carbon::now()->format('H:i'),
+        ];
+
+        $filename = 'Laporan-Presensi-Santri-' . sprintf('%02d', $bulan) . '-' . $tahun . '.pdf';
+
+        $pdf = Pdf::loadView('pdf.presensi-santri', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOption('defaultFont', 'poppins');
+
+        return $pdf->download($filename);
+    }
+
+    /**
+     * Susun rekap kehadiran bulanan untuk seluruh santri aktif.
+     */
+    private function buildRekapBulanan(int $bulan, int $tahun, $semuaSantri)
+    {
+        $startOfMonth = Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $endOfMonth = Carbon::create($tahun, $bulan, 1)->endOfMonth()->startOfDay();
+        $totalHari = $startOfMonth->daysInMonth;
+
+        $presensiBulanan = PresensiSantri::whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->get()
+            ->groupBy('nis');
+
+        $izinBulanan = IzinSantri::where('tanggal', '<=', $endOfMonth->toDateString())
+            ->whereRaw('COALESCE(tanggal_selesai, tanggal) >= ?', [$startOfMonth->toDateString()])
+            ->get()
+            ->groupBy('nis');
+
+        return $semuaSantri->map(function ($s) use ($presensiBulanan, $izinBulanan, $totalHari, $startOfMonth, $endOfMonth) {
+            $itemsHadir = $presensiBulanan->get($s->nis, collect());
+            $santriIzins = $izinBulanan->get($s->nis, collect());
+
+            $izinCount = 0;
+            foreach ($santriIzins as $iz) {
+                $izStart = Carbon::parse($iz->tanggal)->startOfDay();
+                $izEnd = $iz->tanggal_selesai ? Carbon::parse($iz->tanggal_selesai)->startOfDay() : $izStart;
+
+                $overlapStart = $izStart->greaterThan($startOfMonth) ? $izStart : $startOfMonth;
+                $overlapEnd = $izEnd->lessThan($endOfMonth) ? $izEnd : $endOfMonth;
+
+                if ($overlapStart->lessThanOrEqualTo($overlapEnd)) {
+                    $izinCount += (int) $overlapStart->diffInDays($overlapEnd) + 1;
+                }
+            }
+
+            $hadir = $itemsHadir->count();
+            $izin = (int) $izinCount;
+            $tidak = max(0, $totalHari - $hadir - $izin);
+
+            return [
+                'nis' => $s->nis,
+                'nama' => $s->nama_lengkap,
+                'total_hadir' => $hadir,
+                'total_izin' => $izin,
+                'total_tidak' => $tidak,
+                'terakhir_hadir' => $itemsHadir->max('tanggal'),
+            ];
+        });
     }
 }

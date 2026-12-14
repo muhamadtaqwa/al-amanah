@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePage, router } from "@inertiajs/react";
 import toast from "react-hot-toast";
+import { FileDown } from "lucide-react";
 import AppLayout from "@/Layouts/AppLayout";
 
 export default function Santri() {
@@ -68,9 +69,22 @@ export default function Santri() {
     return (
         <AppLayout>
             <div>
-                <h2 className="text-lg font-bold text-slate-800 mb-4">
-                    Presensi Santri
-                </h2>
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-bold text-slate-800">
+                        Presensi Santri
+                    </h2>
+                    {activeMode === "bulanan" && (
+                        <a
+                            href={`/presensi-santri/pdf?bulan=${bulan}&tahun=${tahun}`}
+                            download
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-[#3D7ABA] text-xs font-semibold shadow-sm hover:bg-sky-50 active:scale-95 transition"
+                            title="Unduh Rekap Bulanan PDF"
+                        >
+                            <FileDown className="w-4 h-4 text-[#3D7ABA]" />
+                            <span>Ekspor PDF</span>
+                        </a>
+                    )}
+                </div>
 
                 {/* Tab Mode */}
                 <div className="grid grid-cols-3 gap-2 mb-3">

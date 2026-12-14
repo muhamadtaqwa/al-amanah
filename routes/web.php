@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
 
     // Presensi Santri
     Route::get('/presensi-santri', [PresensiSantriController::class, 'index']);
+    Route::get('/presensi-santri/pdf', [PresensiSantriController::class, 'exportPdf']);
     Route::post('/presensi-santri', [PresensiSantriController::class, 'store']);
 
     // Izin Santri

@@ -16,7 +16,6 @@ use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PsbController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\LetterController;
-use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\TahfidzController;
 use App\Http\Controllers\HaidController;
@@ -151,11 +150,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/timeline', [TimelineController::class, 'store']);
     Route::put('/timeline/{id}', [TimelineController::class, 'update']);
     Route::delete('/timeline/{id}', [TimelineController::class, 'destroy']);
-
-    // Push Subscription
-    Route::post('/push-subscribe', [PushSubscriptionController::class, 'store']);
-    Route::delete('/push-unsubscribe', [PushSubscriptionController::class, 'destroy']);
-    Route::post('/test-notif/jenis', [PushSubscriptionController::class, 'kirimTestJenis']);
 
     // Inventaris
     Route::get('/inventaris', [InventarisController::class, 'index']);

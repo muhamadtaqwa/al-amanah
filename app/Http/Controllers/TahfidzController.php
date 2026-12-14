@@ -148,66 +148,72 @@ class TahfidzController extends Controller
         }
 
         $santris = Santri::where('status', 'aktif')->orderBy('nis')->get();
-        $penyimak = Santri::whereIn('nis', self::NIS_PENYIMAK)->get();
+        $santrisByNis = $santris->keyBy('nis');
+        $penyimak = $santris->whereIn('nis', self::NIS_PENYIMAK)->values();
 
-        $rekap = Santri::where('status', 'aktif')
-            ->when($isSantriBiasa, function ($q) use ($nisSantri) {
-                $q->where('nis', $nisSantri);
-            })
-            ->orderBy('nis')
+        $targetSantris = $isSantriBiasa
+            ? $santris->where('nis', $nisSantri)->values()
+            : $santris;
+        $targetNis = $targetSantris->pluck('nis');
+
+        // Ambil data tahfidz secara batch untuk menghindari N+1 query di shared hosting
+        $latestTahfidz = Tahfidz::whereIn('nis', $targetNis)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
             ->get()
-            ->map(function ($s) {
-                $setoran = Tahfidz::where('nis', $s->nis)
-                    ->orderBy('tanggal', 'desc')
-                    ->orderBy('id', 'desc')
-                    ->first();
+            ->unique('nis')
+            ->keyBy('nis');
 
-                $totalJuz = Tahfidz::where('nis', $s->nis)->max('juz') ?? 0;
+        $maxJuzMap = Tahfidz::whereIn('nis', $targetNis)
+            ->selectRaw('nis, MAX(juz) as max_juz')
+            ->groupBy('nis')
+            ->pluck('max_juz', 'nis');
 
-                $penyimakNama = $setoran ? Santri::where('nis', $setoran->penyimak)->first()?->nama_lengkap : null;
+        $tahfidzBulananMap = Tahfidz::whereIn('nis', $targetNis)
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->get(['nis', 'tanggal'])
+            ->groupBy('nis');
 
-                return [
-                    'nis' => $s->nis,
-                    'nama' => $s->nama_lengkap,
-                    'juz_terakhir' => $totalJuz,
-                    'progress' => round(($totalJuz / 30) * 100, 1),
-                    'setoran_terakhir' => $setoran ? [
-                        'id' => $setoran->id,
-                        'juz' => $setoran->juz,
-                        'surat_id' => $setoran->surat,
-                        'surat' => $this->getNamaSurat($setoran->surat),
-                        'sampai_ayat' => $setoran->sampai_ayat,
-                        'tanggal' => $setoran->tanggal,
-                        'penyimak_nis' => $setoran->penyimak,
-                        'penyimak' => $penyimakNama ?? $setoran->penyimak,
-                        'keterangan' => $setoran->keterangan,
-                    ] : null,
-                ];
-            });
+        $rekap = $targetSantris->map(function ($s) use ($latestTahfidz, $maxJuzMap, $santrisByNis) {
+            $setoran = $latestTahfidz->get($s->nis);
+            $totalJuz = (int) ($maxJuzMap->get($s->nis) ?? 0);
+            $penyimakNama = $setoran ? $santrisByNis->get($setoran->penyimak)?->nama_lengkap : null;
 
-        $rekapBulanan = Santri::where('status', 'aktif')
-            ->when($isSantriBiasa, function ($q) use ($nisSantri) {
-                $q->where('nis', $nisSantri);
-            })
-            ->orderBy('nis')
-            ->get()
-            ->map(function ($s) use ($bulan, $tahun) {
-                $tanggalSetoran = Tahfidz::where('nis', $s->nis)
-                    ->whereMonth('tanggal', $bulan)
-                    ->whereYear('tanggal', $tahun)
-                    ->pluck('tanggal')
-                    ->toArray();
+            return [
+                'nis' => $s->nis,
+                'nama' => $s->nama_lengkap,
+                'juz_terakhir' => $totalJuz,
+                'progress' => round(($totalJuz / 30) * 100, 1),
+                'setoran_terakhir' => $setoran ? [
+                    'id' => $setoran->id,
+                    'juz' => $setoran->juz,
+                    'surat_id' => $setoran->surat,
+                    'surat' => $this->getNamaSurat($setoran->surat),
+                    'sampai_ayat' => $setoran->sampai_ayat,
+                    'tanggal' => $setoran->tanggal,
+                    'penyimak_nis' => $setoran->penyimak,
+                    'penyimak' => $penyimakNama ?? $setoran->penyimak,
+                    'keterangan' => $setoran->keterangan,
+                ] : null,
+            ];
+        });
 
-                return [
-                    'nis' => $s->nis,
-                    'nama' => $s->nama_lengkap,
-                    'total_setoran' => count($tanggalSetoran),
-                    'tanggal_setoran' => $tanggalSetoran,
-                ];
-            });
+        $rekapBulanan = $targetSantris->map(function ($s) use ($tahfidzBulananMap) {
+            $tanggalSetoran = $tahfidzBulananMap->get($s->nis, collect())
+                ->pluck('tanggal')
+                ->toArray();
+
+            return [
+                'nis' => $s->nis,
+                'nama' => $s->nama_lengkap,
+                'total_setoran' => count($tanggalSetoran),
+                'tanggal_setoran' => $tanggalSetoran,
+            ];
+        });
 
         return Inertia::render('Tahfidz/Index', [
-            'santris' => $isSantriBiasa ? Santri::where('nis', $nisSantri)->get() : $santris,
+            'santris' => $targetSantris,
             'penyimak' => $penyimak,
             'rekap' => $rekap,
             'rekapBulanan' => $rekapBulanan,
@@ -273,22 +279,25 @@ class TahfidzController extends Controller
     public function detail($nis)
     {
         $santri = Santri::where('nis', $nis)->first();
-        $riwayat = Tahfidz::where('nis', $nis)
+        $rows = Tahfidz::where('nis', $nis)
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc')
-            ->get()
-            ->map(function ($r) {
-                $penyimakNama = Santri::where('nis', $r->penyimak)->first()?->nama_lengkap;
-                return [
-                    'id' => $r->id,
-                    'juz' => $r->juz,
-                    'surat' => $this->getNamaSurat($r->surat),
-                    'sampai_ayat' => $r->sampai_ayat,
-                    'tanggal' => $r->tanggal,
-                    'keterangan' => $r->keterangan,
-                    'penyimak' => $penyimakNama ?? $r->penyimak,
-                ];
-            });
+            ->get();
+
+        $penyimakMap = Santri::whereIn('nis', $rows->pluck('penyimak')->unique()->filter())
+            ->pluck('nama_lengkap', 'nis');
+
+        $riwayat = $rows->map(function ($r) use ($penyimakMap) {
+            return [
+                'id' => $r->id,
+                'juz' => $r->juz,
+                'surat' => $this->getNamaSurat($r->surat),
+                'sampai_ayat' => $r->sampai_ayat,
+                'tanggal' => $r->tanggal,
+                'keterangan' => $r->keterangan,
+                'penyimak' => $penyimakMap->get($r->penyimak) ?? $r->penyimak,
+            ];
+        });
 
         return response()->json([
             'santri' => $santri,

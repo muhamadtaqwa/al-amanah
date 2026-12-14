@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { usePage, Link, router } from "@inertiajs/react";
 import { Toaster } from "react-hot-toast";
-import axios from "axios";
 import {
     Home,
     CloudSun,
@@ -34,19 +33,6 @@ import {
     MessageSquareQuote,
 } from "lucide-react";
 
-function urlBase64ToUint8Array(base64String) {
-    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding)
-        .replace(/-/g, "+")
-        .replace(/_/g, "/");
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-        outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-}
-
 export default function AppLayout({ children }) {
     const { auth } = usePage().props;
     const user = auth.user;
@@ -62,41 +48,6 @@ export default function AppLayout({ children }) {
         const newState = !sidebarCollapsed;
         setSidebarCollapsed(newState);
         localStorage.setItem("sidebarCollapsed", newState);
-    };
-
-    useEffect(() => {
-        if (auth?.user) {
-            setupPushNotification();
-        }
-    }, [auth]);
-
-    const setupPushNotification = async () => {
-        try {
-            if (!("Notification" in window) || !("serviceWorker" in navigator))
-                return;
-            const permission = await Notification.requestPermission();
-            if (permission !== "granted") return;
-            const registration = await navigator.serviceWorker.ready;
-            let subscription = await registration.pushManager.getSubscription();
-            if (!subscription) {
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(
-                        import.meta.env.VITE_VAPID_PUBLIC_KEY,
-                    ),
-                });
-            }
-            const subscriptionData = subscription.toJSON();
-            axios
-                .post("/push-subscribe", {
-                    endpoint: subscriptionData.endpoint,
-                    p256dh: subscriptionData.keys.p256dh,
-                    auth: subscriptionData.keys.auth,
-                })
-                .catch(() => {});
-        } catch (error) {
-            // Silent fail
-        }
     };
 
     const menuUtama = [

@@ -8,7 +8,6 @@ export default function Index() {
     const user = auth.user;
     const profil = user.ustadz || user.santri;
     const [showModal, setShowModal] = useState(false);
-    const [loadingNotif, setLoadingNotif] = useState(null);
 
     const prodiList = [
         "S1 Kedokteran",
@@ -165,33 +164,6 @@ export default function Index() {
 
     const handleLogout = () => {
         router.post("/logout");
-    };
-
-    const notifList = [
-        "Acara",
-        "Adzan",
-        "Tenggat",
-        "Tagihan",
-        "Lunas",
-        "Ditolak",
-    ];
-
-    const kirimTestNotif = (jenis) => {
-        setLoadingNotif(jenis);
-        router.post(
-            "/test-notif/jenis",
-            { jenis: jenis.toLowerCase() },
-            {
-                onSuccess: () => {
-                    setLoadingNotif(null);
-                    toast.success("Notifikasi dikirim!");
-                },
-                onError: () => {
-                    setLoadingNotif(null);
-                    toast.error("Gagal mengirim.");
-                },
-            },
-        );
     };
 
     const submit = (e) => {
@@ -405,36 +377,8 @@ export default function Index() {
                         </div>
                     )}
 
-                    {/* Kolom 3: Test Notifikasi + Logout untuk admin */}
+                    {/* Kolom 3: Logout */}
                     <div className="space-y-4">
-                        {user.role === "admin" && (
-                            <div className="rounded-[30px] border border-sky-100 bg-white p-5 shadow-2xl">
-                                <h3 className="font-semibold text-sm text-slate-700 mb-3 flex items-center gap-2">
-                                    Test Notifikasi
-                                </h3>
-                                <div className="grid grid-cols-3 gap-2">
-                                    {notifList.map((label) => (
-                                        <button
-                                            key={label}
-                                            onClick={() =>
-                                                kirimTestNotif(label)
-                                            }
-                                            disabled={
-                                                loadingNotif ===
-                                                label.toLowerCase()
-                                            }
-                                            className="bg-gradient-to-r from-[#3D7ABA] to-[#20B5E8] text-white py-2 rounded-xl text-xs font-semibold shadow-md disabled:opacity-50"
-                                        >
-                                            {loadingNotif ===
-                                            label.toLowerCase()
-                                                ? "..."
-                                                : label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
                         <button
                             onClick={handleLogout}
                             className="w-full bg-red-500 text-white py-3 rounded-2xl text-sm font-semibold shadow-lg hover:bg-red-600 transition"

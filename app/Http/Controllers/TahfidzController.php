@@ -164,27 +164,22 @@ class TahfidzController extends Controller
             ->unique('nis')
             ->keyBy('nis');
 
-        $maxJuzMap = Tahfidz::whereIn('nis', $targetNis)
-            ->selectRaw('nis, MAX(juz) as max_juz')
-            ->groupBy('nis')
-            ->pluck('max_juz', 'nis');
-
         $tahfidzBulananMap = Tahfidz::whereIn('nis', $targetNis)
             ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->get(['nis', 'tanggal'])
             ->groupBy('nis');
 
-        $rekap = $targetSantris->map(function ($s) use ($latestTahfidz, $maxJuzMap, $santrisByNis) {
+        $rekap = $targetSantris->map(function ($s) use ($latestTahfidz, $santrisByNis) {
             $setoran = $latestTahfidz->get($s->nis);
-            $totalJuz = (int) ($maxJuzMap->get($s->nis) ?? 0);
+            $juzTerakhir = $setoran ? (int) $setoran->juz : 0;
             $penyimakNama = $setoran ? $santrisByNis->get($setoran->penyimak)?->nama_lengkap : null;
 
             return [
                 'nis' => $s->nis,
                 'nama' => $s->nama_lengkap,
-                'juz_terakhir' => $totalJuz,
-                'progress' => round(($totalJuz / 30) * 100, 1),
+                'juz_terakhir' => $juzTerakhir,
+                'progress' => round(($juzTerakhir / 30) * 100, 1),
                 'setoran_terakhir' => $setoran ? [
                     'id' => $setoran->id,
                     'juz' => $setoran->juz,

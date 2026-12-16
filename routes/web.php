@@ -21,6 +21,7 @@ use App\Http\Controllers\TahfidzController;
 use App\Http\Controllers\HaidController;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\EraportController;
+use App\Http\Controllers\LiburanController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -195,4 +196,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/eraport', [EraportController::class, 'store'])->name('eraport.store');
     Route::get('/eraport/{id}/download', [EraportController::class, 'download'])->name('eraport.download');
     Route::delete('/eraport/{id}', [EraportController::class, 'destroy'])->name('eraport.destroy');
+
+    // Liburan
+    Route::get('/liburan', [LiburanController::class, 'index'])->name('liburan.index');
+    Route::post('/liburan', [LiburanController::class, 'store'])->name('liburan.store');
+    Route::put('/liburan/{id}', [LiburanController::class, 'update'])->name('liburan.update');
+    Route::post('/liburan/{id}/kembali', [LiburanController::class, 'kembali'])->name('liburan.kembali');
+    Route::delete('/liburan/{id}', [LiburanController::class, 'destroy'])->name('liburan.destroy');
 });

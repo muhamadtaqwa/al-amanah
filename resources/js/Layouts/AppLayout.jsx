@@ -127,6 +127,12 @@ export default function AppLayout({ children }) {
             icon: FileCheck,
             roles: ["santri"],
         },
+        {
+            label: "Liburan",
+            path: "/liburan",
+            icon: CalendarDays,
+            roles: ["admin", "santri"],
+        },
     ];
 
     const menuAdministrasi = [

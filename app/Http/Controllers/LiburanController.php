@@ -181,6 +181,26 @@ class LiburanController extends Controller
         return back()->with('success', 'Tanggal kembali berhasil dicatat.');
     }
 
+    public function batalKembali($id)
+    {
+        $user = auth()->user();
+        $liburan = Liburan::findOrFail($id);
+
+        if ($user->role === 'santri') {
+            if ($user->santri?->nis !== $liburan->nis) {
+                abort(403, 'Anda tidak memiliki akses ke data ini.');
+            }
+        } elseif ($user->role !== 'admin') {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $liburan->update([
+            'tanggal_kembali' => null,
+        ]);
+
+        return back()->with('success', 'Status kembali dibatalkan.');
+    }
+
     public function destroy($id)
     {
         $user = auth()->user();

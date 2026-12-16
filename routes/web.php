@@ -202,5 +202,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/liburan', [LiburanController::class, 'store'])->name('liburan.store');
     Route::put('/liburan/{id}', [LiburanController::class, 'update'])->name('liburan.update');
     Route::post('/liburan/{id}/kembali', [LiburanController::class, 'kembali'])->name('liburan.kembali');
+    Route::post('/liburan/{id}/batal-kembali', [LiburanController::class, 'batalKembali'])->name('liburan.batal-kembali');
     Route::delete('/liburan/{id}', [LiburanController::class, 'destroy'])->name('liburan.destroy');
 });

@@ -5,7 +5,6 @@ import {
     CalendarDays,
     Plus,
     Search,
-    CheckCircle2,
     Pencil,
     Trash2,
     X,
@@ -156,6 +155,17 @@ export default function Index() {
         );
     };
 
+    const handleBatalKembali = (id) => {
+        router.post(
+            `/liburan/${id}/batal-kembali`,
+            {},
+            {
+                onSuccess: () => toast.success("Status kembali dibatalkan!"),
+                onError: () => toast.error("Gagal membatalkan status kembali."),
+            }
+        );
+    };
+
     const handleDelete = (id) => {
         if (!confirm("Hapus catatan liburan ini?")) return;
         router.delete(`/liburan/${id}`, {
@@ -229,9 +239,9 @@ export default function Index() {
                             return (
                                 <div
                                     key={item.id}
-                                    className="bg-white rounded-3xl border border-sky-100 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    className="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                                 >
-                                    <div className="min-w-0 space-y-1">
+                                    <div className="min-w-0 flex-1 space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span
                                                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -251,40 +261,45 @@ export default function Index() {
                                             )}
                                         </div>
 
-                                        <p className="text-sm font-bold text-slate-800">
-                                            {item.nama_liburan}
-                                        </p>
-
-                                        {isAdmin && item.santri && (
-                                            <p className="text-xs text-slate-600 font-medium">
-                                                {item.santri.nama_lengkap}
-                                                {item.santri.program_studi
-                                                    ? ` (${item.santri.program_studi})`
-                                                    : ""}
+                                        <div>
+                                            <p className="text-sm font-bold text-slate-800 leading-snug">
+                                                {item.nama_liburan}
                                             </p>
-                                        )}
+                                            {isAdmin && item.santri && (
+                                                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                                                    {item.santri.nama_lengkap}
+                                                    {item.santri.program_studi
+                                                        ? ` (${item.santri.program_studi})`
+                                                        : ""}
+                                                </p>
+                                            )}
+                                        </div>
 
-                                        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-500">
-                                            <span>
-                                                Pulang:{" "}
-                                                <strong className="text-slate-700">
+                                        <div className="grid grid-cols-2 gap-2 bg-slate-50 rounded-2xl px-3 py-2 text-xs text-slate-500 sm:bg-transparent sm:p-0 sm:flex sm:flex-wrap sm:gap-x-4 sm:gap-y-0.5">
+                                            <div className="sm:flex sm:items-center sm:gap-1">
+                                                <span className="block text-[10px] text-slate-400 sm:inline sm:text-xs sm:text-slate-500">
+                                                    Pulang<span className="hidden sm:inline">:</span>
+                                                </span>
+                                                <strong className="text-slate-700 font-semibold">
                                                     {formatTanggal(item.tanggal_pulang)}
                                                 </strong>
-                                            </span>
-                                            <span>
-                                                Kembali:{" "}
+                                            </div>
+                                            <div className="sm:flex sm:items-center sm:gap-1">
+                                                <span className="block text-[10px] text-slate-400 sm:inline sm:text-xs sm:text-slate-500">
+                                                    Kembali<span className="hidden sm:inline">:</span>
+                                                </span>
                                                 <strong
-                                                    className={
+                                                    className={`font-semibold ${
                                                         sudahKembali
                                                             ? "text-emerald-600"
                                                             : "text-amber-600"
-                                                    }
+                                                    }`}
                                                 >
                                                     {sudahKembali
                                                         ? formatTanggal(item.tanggal_kembali)
                                                         : "Belum diisi"}
                                                 </strong>
-                                            </span>
+                                            </div>
                                         </div>
 
                                         {(item.penjemput || item.keterangan) && (
@@ -300,23 +315,32 @@ export default function Index() {
                                         )}
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                                        {!sudahKembali && (
+                                    <div className="flex items-center gap-1.5 w-full sm:w-auto pt-2.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">
+                                        {!sudahKembali ? (
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     handleTandaiKembali(item.id)
                                                 }
-                                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition"
+                                                className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition"
                                             >
-                                                <CheckCircle2 className="w-3.5 h-3.5" />
                                                 Sudah Kembali
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleBatalKembali(item.id)
+                                                }
+                                                className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold transition"
+                                            >
+                                                Batalkan
                                             </button>
                                         )}
                                         <button
                                             type="button"
                                             onClick={() => openEdit(item)}
-                                            className="p-2 rounded-2xl text-slate-500 hover:bg-sky-50 hover:text-[#3D7ABA] transition"
+                                            className="p-2 rounded-2xl bg-sky-50/70 sm:bg-transparent text-slate-600 sm:text-slate-500 hover:bg-sky-50 hover:text-[#3D7ABA] transition"
                                             title="Edit"
                                         >
                                             <Pencil className="w-4 h-4" />
@@ -324,7 +348,7 @@ export default function Index() {
                                         <button
                                             type="button"
                                             onClick={() => handleDelete(item.id)}
-                                            className="p-2 rounded-2xl text-red-500 hover:bg-red-50 transition"
+                                            className="p-2 rounded-2xl bg-red-50/70 sm:bg-transparent text-red-500 hover:bg-red-50 transition"
                                             title="Hapus"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -342,7 +366,7 @@ export default function Index() {
                             className="absolute inset-0 bg-black/50"
                             onClick={() => setShowModal(false)}
                         />
-                        <div className="relative bg-white rounded-[28px] shadow-2xl w-full max-w-md p-6 border border-sky-100 space-y-4">
+                        <div className="relative bg-white rounded-[28px] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-sky-100 space-y-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="font-bold text-base text-slate-800">
                                     {editId

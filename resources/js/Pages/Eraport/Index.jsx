@@ -170,13 +170,13 @@ export default function Index() {
                         {eraports.map((item) => (
                             <div
                                 key={item.id}
-                                className="bg-white rounded-3xl border border-sky-100 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                className="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                             >
                                 <div className="flex items-start gap-3 min-w-0">
-                                    <div className="w-10 h-10 rounded-2xl bg-sky-50 text-[#3D7ABA] flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-sky-50 text-[#3D7ABA] flex items-center justify-center shrink-0 mt-0.5">
                                         <FileText className="w-5 h-5" />
                                     </div>
-                                    <div className="min-w-0">
+                                    <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-[#3D7ABA]">
                                                 {item.semester} • {item.tahun_ajaran}
@@ -187,11 +187,11 @@ export default function Index() {
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-sm font-bold text-slate-800 mt-1 truncate">
+                                        <p className="text-sm font-bold text-slate-800 mt-1 leading-snug">
                                             {item.judul}
                                         </p>
                                         {isAdmin && item.santri && (
-                                            <p className="text-xs text-slate-600 font-medium">
+                                            <p className="text-xs text-slate-600 font-medium mt-0.5">
                                                 {item.santri.nama_lengkap}
                                                 {item.santri.program_studi
                                                     ? ` (${item.santri.program_studi})`
@@ -205,10 +205,10 @@ export default function Index() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                                <div className="flex items-center gap-2 w-full sm:w-auto pt-2.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">
                                     <a
                                         href={`/eraport/${item.id}/download`}
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-[#3D7ABA] to-[#20B5E8] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition"
+                                        className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-[#3D7ABA] to-[#20B5E8] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition"
                                     >
                                         <Download className="w-3.5 h-3.5" />
                                         Unduh PDF
@@ -217,7 +217,7 @@ export default function Index() {
                                         <button
                                             type="button"
                                             onClick={() => handleDelete(item.id)}
-                                            className="p-2 rounded-2xl text-red-500 hover:bg-red-50 transition"
+                                            className="p-2 rounded-2xl bg-red-50/70 sm:bg-transparent text-red-500 hover:bg-red-50 transition"
                                             title="Hapus E-Rapor"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -235,7 +235,7 @@ export default function Index() {
                             className="absolute inset-0 bg-black/50"
                             onClick={() => setShowModal(false)}
                         />
-                        <div className="relative bg-white rounded-[28px] shadow-2xl w-full max-w-md p-6 border border-sky-100 space-y-4">
+                        <div className="relative bg-white rounded-[28px] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 border border-sky-100 space-y-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="font-bold text-base text-slate-800">
                                     Upload E-Rapor PDF

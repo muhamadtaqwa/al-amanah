@@ -109,6 +109,12 @@ export default function AppLayout({ children }) {
             roles: ["admin", "ustadz", "santri"],
         },
         {
+            label: "E-Rapor",
+            path: "/eraport",
+            icon: FileText,
+            roles: ["admin", "santri"],
+        },
+        {
             label: "Buku Haid",
             path: "/haid",
             icon: CalendarHeart,

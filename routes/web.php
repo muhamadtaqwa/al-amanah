@@ -20,6 +20,7 @@ use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\TahfidzController;
 use App\Http\Controllers\HaidController;
 use App\Http\Controllers\AspirasiController;
+use App\Http\Controllers\EraportController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -188,4 +189,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/aspirasi', [AspirasiController::class, 'store'])->name('aspirasi.store');
     Route::put('/aspirasi/{id}/tanggapi', [AspirasiController::class, 'tanggapi'])->name('aspirasi.tanggapi');
     Route::delete('/aspirasi/{id}', [AspirasiController::class, 'destroy'])->name('aspirasi.destroy');
+
+    // E-Rapor
+    Route::get('/eraport', [EraportController::class, 'index'])->name('eraport.index');
+    Route::post('/eraport', [EraportController::class, 'store'])->name('eraport.store');
+    Route::get('/eraport/{id}/download', [EraportController::class, 'download'])->name('eraport.download');
+    Route::delete('/eraport/{id}', [EraportController::class, 'destroy'])->name('eraport.destroy');
 });

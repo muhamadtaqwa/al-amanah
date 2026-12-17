@@ -194,6 +194,8 @@ Route::middleware('auth')->group(function () {
     // E-Rapor
     Route::get('/eraport', [EraportController::class, 'index'])->name('eraport.index');
     Route::post('/eraport', [EraportController::class, 'store'])->name('eraport.store');
+    Route::post('/eraport/jadwal', [EraportController::class, 'updateJadwal'])->name('eraport.jadwal');
+    Route::post('/eraport/tutup', [EraportController::class, 'tutupJadwal'])->name('eraport.tutup');
     Route::get('/eraport/{id}/download', [EraportController::class, 'download'])->name('eraport.download');
     Route::delete('/eraport/{id}', [EraportController::class, 'destroy'])->name('eraport.destroy');
 

@@ -112,7 +112,7 @@ export default function AppLayout({ children }) {
             label: "E-Rapor",
             path: "/eraport",
             icon: FileText,
-            roles: ["admin", "santri"],
+            roles: ["admin", "ustadz", "santri"],
         },
         {
             label: "Buku Haid",
@@ -131,7 +131,7 @@ export default function AppLayout({ children }) {
             label: "Liburan",
             path: "/liburan",
             icon: CalendarDays,
-            roles: ["admin", "santri"],
+            roles: ["admin", "ustadz", "santri"],
         },
     ];
 

@@ -32,6 +32,7 @@ function formatDate(dateStr) {
 export default function Index() {
     const { auth, eraports, santris, jadwal, filters } = usePage().props;
     const isAdmin = auth.user.role === "admin";
+    const isStaff = isAdmin || auth.user.role === "ustadz";
 
     const [showModal, setShowModal] = useState(false);
     const [showJadwalModal, setShowJadwalModal] = useState(false);
@@ -165,7 +166,7 @@ export default function Index() {
             <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                     <h2 className="text-lg font-bold text-slate-800 whitespace-nowrap">
-                        {isAdmin ? "E-Rapor Santri" : "E-Rapor Saya"}
+                        {isStaff ? "E-Rapor Santri" : "E-Rapor Saya"}
                     </h2>
                     {isAdmin && (
                         <button
@@ -215,7 +216,7 @@ export default function Index() {
                     </div>
                 )}
 
-                {!isAdmin && jadwal?.is_open && (
+                {!isStaff && jadwal?.is_open && (
                     <div className="bg-emerald-50 border border-emerald-100 rounded-2xl px-3.5 py-2 text-xs text-emerald-700 flex items-center gap-2">
                         <CalendarClock className="w-4 h-4 shrink-0" />
                         <span>
@@ -225,7 +226,7 @@ export default function Index() {
                     </div>
                 )}
 
-                {isAdmin && (
+                {isStaff && (
                     <div className="bg-white rounded-2xl border border-sky-100 shadow-sm p-2 flex items-center gap-2">
                         <div className="relative flex-1 min-w-0">
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -255,7 +256,7 @@ export default function Index() {
                     </div>
                 )}
 
-                {!isAdmin && !jadwal?.is_open ? (
+                {!isStaff && !jadwal?.is_open ? (
                     <div className="bg-white rounded-3xl border border-sky-100 shadow-sm p-8 text-center space-y-2.5">
                         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
                             <Lock className="w-6 h-6" />
@@ -286,6 +287,8 @@ export default function Index() {
                         <p className="text-xs text-slate-400">
                             {isAdmin
                                 ? "Klik tombol Upload PDF untuk mengunggah rapor santri."
+                                : isStaff
+                                ? "Belum ada rapor PDF yang diunggah oleh admin."
                                 : "Rapor PDF Anda belum diunggah oleh admin."}
                         </p>
                     </div>
@@ -305,7 +308,7 @@ export default function Index() {
                                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-[#3D7ABA]">
                                                 {item.semester} • {item.tahun_ajaran}
                                             </span>
-                                            {isAdmin && (
+                                            {isStaff && (
                                                 <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                                                     {item.nis}
                                                 </span>
@@ -314,7 +317,7 @@ export default function Index() {
                                         <p className="text-[13px] font-bold text-slate-800 mt-1 truncate">
                                             {item.judul}
                                         </p>
-                                        {isAdmin && item.santri && (
+                                        {isStaff && item.santri && (
                                             <p className="text-xs text-slate-600 font-medium mt-0.5 truncate">
                                                 {item.santri.nama_lengkap}
                                                 {item.santri.program_studi

@@ -28,6 +28,8 @@ function formatTanggal(tgl) {
 export default function Index() {
     const { auth, liburans, santris, filters } = usePage().props;
     const isAdmin = auth.user.role === "admin";
+    const isStaff = isAdmin || auth.user.role === "ustadz";
+    const canEdit = isAdmin || auth.user.role === "santri";
 
     const [showModal, setShowModal] = useState(false);
     const [editId, setEditId] = useState(null);
@@ -179,18 +181,20 @@ export default function Index() {
             <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                     <h2 className="text-lg font-bold text-slate-800">
-                        {isAdmin ? "Liburan Santri" : "Catatan Liburan"}
+                        {isStaff ? "Liburan Santri" : "Catatan Liburan"}
                     </h2>
-                    <button
-                        onClick={openCreate}
-                        className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#3D7ABA] to-[#20B5E8] text-white px-4 py-2 rounded-2xl text-xs font-semibold shadow-md hover:opacity-95 transition shrink-0"
-                    >
-                        <Plus className="w-4 h-4" />
-                        Tambah
-                    </button>
+                    {canEdit && (
+                        <button
+                            onClick={openCreate}
+                            className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#3D7ABA] to-[#20B5E8] text-white px-4 py-2 rounded-2xl text-xs font-semibold shadow-md hover:opacity-95 transition shrink-0"
+                        >
+                            <Plus className="w-4 h-4" />
+                            Tambah
+                        </button>
+                    )}
                 </div>
 
-                {isAdmin && (
+                {isStaff && (
                     <div className="bg-white rounded-3xl border border-sky-100 shadow-sm p-3 flex flex-col sm:flex-row gap-2.5">
                         <div className="relative flex-1">
                             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -229,7 +233,9 @@ export default function Index() {
                             Belum ada catatan liburan
                         </p>
                         <p className="text-xs text-slate-400">
-                            Klik tombol Tambah untuk mencatat kepulangan liburan.
+                            {canEdit
+                                ? "Klik tombol Tambah untuk mencatat kepulangan liburan."
+                                : "Belum ada catatan kepulangan liburan santri."}
                         </p>
                     </div>
                 ) : (
@@ -254,7 +260,7 @@ export default function Index() {
                                                     ? "Sudah Kembali"
                                                     : "Belum Kembali"}
                                             </span>
-                                            {isAdmin && (
+                                            {isStaff && (
                                                 <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                                                     {item.nis}
                                                 </span>
@@ -265,7 +271,7 @@ export default function Index() {
                                             <p className="text-sm font-bold text-slate-800 leading-snug">
                                                 {item.nama_liburan}
                                             </p>
-                                            {isAdmin && item.santri && (
+                                            {isStaff && item.santri && (
                                                 <p className="text-xs text-slate-600 font-medium mt-0.5">
                                                     {item.santri.nama_lengkap}
                                                     {item.santri.program_studi
@@ -315,52 +321,54 @@ export default function Index() {
                                         )}
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 w-full sm:w-auto pt-2.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">
-                                        {!sudahKembali ? (
+                                    {canEdit && (
+                                        <div className="flex items-center gap-1.5 w-full sm:w-auto pt-2.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">
+                                            {!sudahKembali ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleTandaiKembali(item.id)
+                                                    }
+                                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition"
+                                                >
+                                                    Sudah Kembali
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleBatalKembali(item.id)
+                                                    }
+                                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold transition"
+                                                >
+                                                    Batalkan
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    handleTandaiKembali(item.id)
-                                                }
-                                                className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition"
+                                                onClick={() => openEdit(item)}
+                                                className="p-2 rounded-2xl bg-sky-50/70 sm:bg-transparent text-slate-600 sm:text-slate-500 hover:bg-sky-50 hover:text-[#3D7ABA] transition"
+                                                title="Edit"
                                             >
-                                                Sudah Kembali
+                                                <Pencil className="w-4 h-4" />
                                             </button>
-                                        ) : (
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    handleBatalKembali(item.id)
-                                                }
-                                                className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3.5 py-2 rounded-2xl bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold transition"
+                                                onClick={() => handleDelete(item.id)}
+                                                className="p-2 rounded-2xl bg-red-50/70 sm:bg-transparent text-red-500 hover:bg-red-50 transition"
+                                                title="Hapus"
                                             >
-                                                Batalkan
+                                                <Trash2 className="w-4 h-4" />
                                             </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() => openEdit(item)}
-                                            className="p-2 rounded-2xl bg-sky-50/70 sm:bg-transparent text-slate-600 sm:text-slate-500 hover:bg-sky-50 hover:text-[#3D7ABA] transition"
-                                            title="Edit"
-                                        >
-                                            <Pencil className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDelete(item.id)}
-                                            className="p-2 rounded-2xl bg-red-50/70 sm:bg-transparent text-red-500 hover:bg-red-50 transition"
-                                            title="Hapus"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}
                     </div>
                 )}
 
-                {showModal && (
+                {showModal && canEdit && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                         <div
                             className="absolute inset-0 bg-black/50"

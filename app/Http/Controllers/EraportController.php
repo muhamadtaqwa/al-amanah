@@ -65,7 +65,7 @@ class EraportController extends Controller
             ]);
         }
 
-        if ($user->role !== 'admin') {
+        if (!in_array($user->role, ['admin', 'ustadz'], true)) {
             abort(403, 'Akses ditolak.');
         }
 
@@ -91,9 +91,11 @@ class EraportController extends Controller
         }
 
         $eraports = $query->get();
-        $santris = Santri::where('status', 'aktif')
-            ->orderBy('nama_lengkap')
-            ->get(['nis', 'nama_lengkap', 'program_studi']);
+        $santris = $user->role === 'admin'
+            ? Santri::where('status', 'aktif')
+                ->orderBy('nama_lengkap')
+                ->get(['nis', 'nama_lengkap', 'program_studi'])
+            : [];
 
         return Inertia::render('Eraport/Index', [
             'eraports' => $eraports,
@@ -188,7 +190,7 @@ class EraportController extends Controller
             if (!$jadwal['is_open']) {
                 abort(403, 'Masa unduh E-Rapor sedang ditutup.');
             }
-        } elseif ($user->role !== 'admin') {
+        } elseif (!in_array($user->role, ['admin', 'ustadz'], true)) {
             abort(403, 'Akses ditolak.');
         }
 

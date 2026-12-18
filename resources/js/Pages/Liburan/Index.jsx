@@ -37,7 +37,8 @@ export default function Index() {
     const [statusFilter, setStatusFilter] = useState(filters?.status || "");
     const [santriQuery, setSantriQuery] = useState("");
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const currentYear = new Date().getFullYear();
     const tahunAjaranOptions = Array.from({ length: 6 }, (_, i) => {
         const start = currentYear + i;
@@ -241,7 +242,9 @@ export default function Index() {
                 ) : (
                     <div className="space-y-2.5">
                         {liburans.map((item) => {
-                            const sudahKembali = Boolean(item.tanggal_kembali);
+                            const sudahKembali =
+                                Boolean(item.tanggal_kembali) &&
+                                item.tanggal_kembali <= todayStr;
                             return (
                                 <div
                                     key={item.id}

@@ -38,9 +38,10 @@ class LiburanController extends Controller
 
         $search = trim((string) $request->query('search', ''));
         $status = trim((string) $request->query('status', ''));
+        $today = now()->toDateString();
 
         $query = Liburan::with(['santri:nis,nama_lengkap,program_studi'])
-            ->orderByRaw('tanggal_kembali IS NULL DESC')
+            ->orderByRaw('CASE WHEN tanggal_kembali IS NULL OR tanggal_kembali > ? THEN 0 ELSE 1 END', [$today])
             ->orderByDesc('tanggal_pulang')
             ->orderByDesc('id');
 
@@ -56,9 +57,13 @@ class LiburanController extends Controller
         }
 
         if ($status === 'belum') {
-            $query->whereNull('tanggal_kembali');
+            $query->where(function ($q) use ($today) {
+                $q->whereNull('tanggal_kembali')
+                    ->orWhere('tanggal_kembali', '>', $today);
+            });
         } elseif ($status === 'sudah') {
-            $query->whereNotNull('tanggal_kembali');
+            $query->whereNotNull('tanggal_kembali')
+                ->where('tanggal_kembali', '<=', $today);
         }
 
         $liburans = $query->get();
